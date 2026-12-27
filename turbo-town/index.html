@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Turbo Town — 🏙️🚗</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:"Baloo 2","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;
+    background:linear-gradient(180deg,#57c7ff,#aee9ff 40%,#ffe98a); min-height:100vh; color:#20304a; user-select:none; }
+  #app { max-width:1240px; margin:0 auto; padding:10px; }
+  header.topbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between;
+    background:#ffffffcc; border:4px solid #20304a; border-radius:20px; padding:8px 14px; box-shadow:0 6px 0 #20304a33; }
+  .logo { font-size:clamp(20px,4vw,30px); font-weight:900; }
+  .logo .a{color:#ff5252}.logo .b{color:#2eaf4f}.logo .c{color:#2979ff}
+  .pill { background:#fff; border:3px solid #20304a; border-radius:999px; padding:3px 12px; font-weight:800; box-shadow:0 3px 0 #20304a33; }
+  button { font-family:inherit; font-weight:900; cursor:pointer; border:3px solid #20304a; border-radius:14px;
+    background:#ffd93b; color:#20304a; padding:8px 14px; font-size:16px; box-shadow:0 4px 0 #20304a; }
+  button:active { transform:translateY(3px); box-shadow:0 1px 0 #20304a; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.green{background:#51d96b} button.blue{background:#4fc3f7} button.pink{background:#ff8ac2} button.white{background:#fff} button.small{font-size:13px;padding:5px 10px}
+  #layout { display:flex; gap:12px; margin-top:12px; align-items:flex-start; flex-wrap:wrap; }
+  #stageWrap { position:relative; flex:1 1 620px; min-width:300px; }
+  #stage { width:100%; aspect-ratio:8/5; display:block; background:#79c96e; border:5px solid #20304a; border-radius:22px; box-shadow:0 10px 0 #20304a33; touch-action:none; }
+  #hud { position:absolute; top:10px; left:10px; display:flex; gap:8px; flex-wrap:wrap; pointer-events:none; }
+  .hud-pill { background:#ffffffdd; border:3px solid #20304a; border-radius:999px; padding:2px 12px; font-weight:900; font-size:clamp(12px,2vw,17px); }
+  #minimap { position:absolute; top:10px; right:10px; border:3px solid #20304a; border-radius:14px; background:#e8f6ffdd; }
+  #jobBanner { position:absolute; left:50%; transform:translateX(-50%); bottom:10px; max-width:94%;
+    background:#20304ae8; color:#fff; border:3px solid #ffd93b; border-radius:16px; padding:8px 16px; font-weight:900;
+    font-size:clamp(14px,2.4vw,19px); text-align:center; display:none; }
+  #happyWrap { width:210px; height:16px; background:#e3e9f2; border:2px solid #20304a; border-radius:99px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  #happyBar { height:100%; background:linear-gradient(90deg,#51d96b,#a6f28a); width:100%; }
+  #panel { flex:0 1 330px; min-width:280px; background:#ffffffd9; border:4px solid #20304a; border-radius:22px; padding:12px; box-shadow:0 8px 0 #20304a2b; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .tabs button.on { background:#51d96b; }
+  .job-card, .build-card, .badge-row { background:#fff; border:3px solid #20304a; border-radius:14px; padding:8px 10px; margin:7px 0; }
+  .job-card { cursor:pointer; } .job-card:hover { background:#fffbe6; }
+  .job-card.active { outline:4px solid #ffd93b; background:#fffbe6; cursor:default; }
+  .build-card { display:flex; align-items:center; gap:8px; }
+  .build-card .emoji { font-size:30px; }
+  .badge-row { display:flex; gap:8px; align-items:center; opacity:.45; filter:grayscale(1); }
+  .badge-row.earned { opacity:1; filter:none; background:#fff8d6; }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; }
+  .swatch { width:44px; height:44px; border-radius:12px; border:3px solid #20304a; cursor:pointer; }
+  .swatch.sel { outline:4px solid #ffd93b; }
+  .drivers { display:flex; gap:6px; flex-wrap:wrap; font-size:30px; }
+  .drivers span { cursor:pointer; padding:2px 6px; border-radius:10px; }
+  .drivers span.sel { background:#fff3b0; outline:3px solid #20304a; }
+  .tiny { font-size:13px; font-weight:700; opacity:.85; }
+  .kbd { background:#20304a; color:#fff; border-radius:7px; padding:1px 8px; font-weight:900; font-size:13px; }
+  #touch { display:none; justify-content:space-between; margin-top:10px; gap:8px; }
+  #touch .grp { display:flex; gap:8px; }
+  .tc { font-size:24px; padding:13px 18px; border-radius:18px; background:#ffffffee; }
+  @media (pointer:coarse){ #touch{display:flex;} }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(130px); background:#20304a; color:#fff;
+    font-weight:900; font-size:18px; padding:12px 22px; border-radius:999px; border:3px solid #ffd93b; z-index:50; transition:transform .3s; max-width:92vw; text-align:center; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+  .confetti-bit { position:absolute; width:11px; height:16px; top:-20px; z-index:6; pointer-events:none; border-radius:3px; }
+  footer { text-align:center; margin-top:14px; font-weight:700; opacity:.75; font-size:14px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="logo">🏙️ <span class="a">TURBO</span> <span class="b">TOWN</span> <span class="c">🚗</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span class="pill">🪙 <span id="uiCoins">0</span></span>
+      <span class="pill">⭐ <span id="uiStars">0</span></span>
+      <span class="pill">🏗️ <span id="uiBuilds">0</span>/8</span>
+      <span class="pill">🏆 <span id="uiBadges">0</span>/10</span>
+      <button class="small white" id="btnSound">🔊</button>
+      <button class="small white" id="btnLang">ΕΛ</button>
+    </div>
+  </header>
+
+  <div id="layout">
+    <div id="stageWrap">
+      <canvas id="stage" width="960" height="600"></canvas>
+      <div id="hud">
+        <span class="hud-pill" id="hudJob">🆓 Free drive!</span>
+        <span class="hud-pill" id="hudHappy" style="display:none;">😊 <span id="happyWrap"><div id="happyBar"></div></span></span>
+      </div>
+      <canvas id="minimap" width="168" height="126"></canvas>
+      <div id="jobBanner"></div>
+      <div id="touch">
+        <div class="grp"><button class="tc" id="tcLeft">◀️</button><button class="tc" id="tcRight">▶️</button></div>
+        <div class="grp"><button class="tc" id="tcHorn">🔊</button></div>
+        <div class="grp"><button class="tc" id="tcBrake">⬇️</button><button class="tc" id="tcGas">⬆️</button></div>
+      </div>
+      <p class="tiny"><span class="kbd">↑</span><span class="kbd">↓</span> gas/brake · <span class="kbd">←</span><span class="kbd">→</span> steer · <span class="kbd">H</span> horn · <span class="kbd">+</span><span class="kbd">−</span> zoom · Follow the big arrow ➤ to your job!</p>
+    </div>
+
+    <aside id="panel">
+      <div class="tabs">
+        <button id="tabJobs" class="on">📋 <span data-i18n="jobs">Jobs</span></button>
+        <button id="tabBuild">🔨 <span data-i18n="build">Build</span></button>
+        <button id="tabBadges">🏆 <span data-i18n="badges">Badges</span></button>
+        <button id="tabCar">🚗 <span data-i18n="mycar">My Car</span></button>
+      </div>
+      <div id="paneJobs"></div>
+      <div id="paneBuild" style="display:none;"></div>
+      <div id="paneBadges" style="display:none;"></div>
+      <div id="paneCar" style="display:none;">
+        <h3 style="margin:4px 0;">🎨 <span data-i18n="paint">Paint</span></h3>
+        <div class="swatches" id="carSwatches"></div>
+        <h3 style="margin:12px 0 4px;">🧑 <span data-i18n="driver">Driver</span></h3>
+        <div class="drivers" id="driverPick"></div>
+        <p class="tiny" data-i18n="carHint">Your car, your colours. Changes save automatically!</p>
+      </div>
+    </aside>
+  </div>
+  <footer>Turbo Town · Made with ❤️ in Megara · No ads, no chat, just helping and building!</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ================= WORLD MAP ================= */
+const WORLD_W=2400, WORLD_H=1800;
+const V_ROADS=[320,1200,2080], H_ROADS=[320,900,1480], ROAD_W=150;
+const SEA_Y=1740, SAND_Y=1600;
+function onRoad(x,y){
+  if(y>SEA_Y) return false;
+  if(V_ROADS.some(cx=>Math.abs(x-cx)<=ROAD_W/2)) return true;
+  if(H_ROADS.some(cy=>Math.abs(y-cy)<=ROAD_W/2) && y<SAND_Y) return true;
+  return false;
+}
+function surfaceAt(x,y){
+  if(y>=SEA_Y) return "sea";
+  if(y>=SAND_Y) return "sand";
+  if(onRoad(x,y)) return "road";
+  return "grass";
+}
+// Landmarks: buildings are solid rects; `door` is the pickup/dropoff point in front.
+const LANDMARKS=[
+  { id:"pizza", emoji:"🍕", name:{en:"Pizza Place", el:"Πιτσαρία"}, x:470, y:430, w:230, h:150, color:"#ffb74d", door:[585,610] },
+  { id:"bakery", emoji:"🥐", name:{en:"Bakery", el:"Φούρνος"}, x:840, y:430, w:200, h:140, color:"#ffe082", door:[940,600] },
+  { id:"post", emoji:"📮", name:{en:"Post Office", el:"Ταχυδρομείο"}, x:1500, y:430, w:230, h:150, color:"#90caf9", door:[1615,610] },
+  { id:"school", emoji:"🏫", name:{en:"School", el:"Σχολείο"}, x:460, y:1020, w:270, h:170, color:"#f48fb1", door:[595,1220] },
+  { id:"hall", emoji:"🏛️", name:{en:"Town Hall", el:"Δημαρχείο"}, x:860, y:1020, w:220, h:160, color:"#ce93d8", door:[970,1210] },
+  { id:"petpark", emoji:"🐾", name:{en:"Pet Park", el:"Πάρκο Ζώων"}, x:1780, y:1010, w:330, h:230, color:"#a5d6a7", door:[1945,1270], pond:[1945,1125] },
+];
+// Houses (delivery targets)
+const HOUSES=[];
+const HOUSE_SPOTS=[
+  [130,470],[130,620],[560,1290],[760,1290],[1400,620],[1900,620],[2200,470],[130,1290],
+  [1400,1290],[1900,1290],[700,620],[1750,680],[430,1330],[2200,1290],
+];
+HOUSE_SPOTS.forEach((s,i)=>{ HOUSES.push({ id:"house"+i, emoji:"🏠", name:{en:"House "+(i+1), el:"Σπίτι "+(i+1)}, x:s[0], y:s[1], w:110, h:88, color:["#ffccbc","#dcedc8","#fff9c4","#e1bee7"][i%4], door:[s[0]+55, s[1]+112] }); });
+const BUILDINGS=[...LANDMARKS.filter(l=>l.id!=="petpark"), ...HOUSES];
+// Trees (deterministic scatter on grass, away from roads/buildings)
+const TREES=[];
+(function(){
+  let seed=42; const rnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
+  let tries=0;
+  while(TREES.length<70 && tries<3000){
+    tries++;
+    const x=40+rnd()*(WORLD_W-80), y=40+rnd()*1500;
+    if(surfaceAt(x,y)!=="grass") continue;
+    if(BUILDINGS.some(b=>x>b.x-50&&x<b.x+b.w+50&&y>b.y-50&&y<b.y+b.h+50)) continue;
+    if(LANDMARKS.some(l=>l.id==="petpark"&&x>l.x-40&&x<l.x+l.w+40&&y>l.y-40&&y<l.y+l.h+40)) continue;
+    TREES.push({x,y,r:15,emoji:["🌳","🌲","🌴"][Math.floor(rnd()*3)]});
+  }
+})();
+// Turbo pads on roads
+const PADS=[ [320,620],[1200,620],[2080,620],[760,320],[1640,900],[760,1480],[1200,1180],[2080,1180] ].map(p=>({x:p[0],y:p[1]}));
+// Coins scattered on roads (respawn)
+let coins=[];
+function spawnCoins(){ coins=[]; let seed=Date.now()%100000; const rnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
+  for(let i=0;i<26;i++){ const vr=V_ROADS[Math.floor(rnd()*3)], hr=H_ROADS[Math.floor(rnd()*3)];
+    if(rnd()<0.5) coins.push({x:vr+(rnd()*90-45), y:60+rnd()*1500, taken:false});
+    else coins.push({x:60+rnd()*2280, y:hr+(rnd()*90-45), taken:false}); } }
+spawnCoins();
+
+/* ================= BUILDS & BADGES ================= */
+const BUILDS=[
+  { id:"garden", emoji:"🌷", name:{en:"Flower Garden", el:"Κήπος με Λουλούδια"}, price:100, x:950, y:560, w:150, h:110 },
+  { id:"fountain", emoji:"⛲", name:{en:"Fountain", el:"Σιντριβάνι"}, price:150, x:1330, y:560, w:120, h:110 },
+  { id:"treehouse", emoji:"🌳", name:{en:"Treehouse", el:"Δεντρόσπιτο"}, price:200, x:560, y:60, w:140, h:120 },
+  { id:"icecream", emoji:"🍦", name:{en:"Ice Cream Shop", el:"Παγωτατζίδικο"}, price:250, x:1500, y:1020, w:210, h:150, door:[1605,1200] },
+  { id:"petplay", emoji:"🐾", name:{en:"Pet Playground", el:"Παιδική Χαρά Ζώων"}, price:300, x:420, y:1040, w:190, h:140 },
+  { id:"bridge", emoji:"🌈", name:{en:"Rainbow Bridge", el:"Γέφυρα Ουράνιο Τόξο"}, price:400, x:1845, y:1060, w:200, h:44 },
+  { id:"pool", emoji:"🏊", name:{en:"Swimming Pool", el:"Πισίνα"}, price:500, x:820, y:60, w:230, h:140 },
+  { id:"wheel", emoji:"🎡", name:{en:"Ferris Wheel", el:"Ρόδα Λούνα Παρκ"}, price:600, x:1300, y:60, w:190, h:170 },
+];
+const BADGES=[
+  { id:"first", emoji:"🎉", name:{en:"First Job", el:"Πρώτη Δουλειά"}, test:s=>s.stats.jobs>=1 },
+  { id:"busy", emoji:"🐝", name:{en:"Busy Bee", el:"Εργατική Μέλισσα"}, test:s=>s.stats.jobs>=10 },
+  { id:"pizza5", emoji:"🍕", name:{en:"Pizza Pro", el:"Επαγγελματίας Πίτσας"}, test:s=>s.stats.byType.pizza>=5 },
+  { id:"taxi5", emoji:"🚕", name:{en:"Taxi Star", el:"Αστέρι Ταξί"}, test:s=>s.stats.byType.taxi>=5 },
+  { id:"duck3", emoji:"🦆", name:{en:"Duck Hero", el:"Ήρωας των Παπιών"}, test:s=>s.stats.byType.duck>=3 },
+  { id:"builder3", emoji:"🔨", name:{en:"Builder", el:"Χτίστης"}, test:s=>s.built.length>=3 },
+  { id:"founder", emoji:"🏙️", name:{en:"Town Founder", el:"Ιδρυτής της Πόλης"}, test:s=>s.built.length>=BUILDS.length },
+  { id:"banker", emoji:"💰", name:{en:"Coin Banker", el:"Τραπεζίτης Νομισμάτων"}, test:s=>s.stats.totalCoins>=2000 },
+  { id:"explorer", emoji:"🗺️", name:{en:"Explorer", el:"Εξερευνητής"}, test:s=>LANDMARKS.every(l=>s.stats.visited[l.id]) },
+  { id:"gentle", emoji:"🕊️", name:{en:"Gentle Driver", el:"Απαλός Οδηγός"}, test:s=>s.stats.gentleJobs>=1 },
+];
+const I18N={
+  en:{ jobs:"Jobs", build:"Build", badges:"Badges", mycar:"My Car", paint:"Paint", driver:"Driver",
+    carHint:"Your car, your colours. Changes save automatically!",
+    freeDrive:"Free drive! Pick a job 📋", goPickup:"Pick up", goDeliver:"Deliver", goFind:"Find the ducklings", goHome:"Take them home",
+    bought:"Built! 🎉", notEnough:"Not enough coins — do more jobs! 🚗", newBadge:"New badge", thanks:"Thank you!",
+    happy:"Happy", pay:"Pay", builtAlready:"Built ✅", accept:"Tap to start!", active:"Doing it now…", cancel:"Cancel job",
+    noJob:"No job right now — free drive, grab coins 🪙, or pick a job below!", visitAll:"Visit all the town places!" },
+  el:{ jobs:"Δουλειές", build:"Χτίσε", badges:"Σήματα", mycar:"Το Αυτοκίνητό μου", paint:"Χρώμα", driver:"Οδηγός",
+    carHint:"Το αυτοκίνητό σου, τα χρώματά σου. Οι αλλαγές σώζονται αυτόματα!",
+    freeDrive:"Ελεύθερη βόλτα! Διάλεξε δουλειά 📋", goPickup:"Παραλαβή", goDeliver:"Παράδοση", goFind:"Βρες τα παπάκια", goHome:"Πήγαινέ τα σπίτι",
+    bought:"Χτίστηκε! 🎉", notEnough:"Δεν φτάνουν τα νομίσματα — κάνε κι άλλες δουλειές! 🚗", newBadge:"Νέο σήμα", thanks:"Ευχαριστώ!",
+    happy:"Χαρά", pay:"Πληρωμή", builtAlready:"Έτοιμο ✅", accept:"Πάτα για να ξεκινήσεις!", active:"Το κάνεις τώρα…", cancel:"Ακύρωση δουλειάς",
+    noJob:"Καμία δουλειά τώρα — ελεύθερη βόλτα, μάζεψε νομίσματα 🪙, ή διάλεξε δουλειά!", visitAll:"Επισκέψου όλα τα μέρη της πόλης!" },
+};
+
+/* ================= SAVE ================= */
+const SAVE_KEY="turboTownV1";
+function defaultSave(){ return {
+  coins:0, stars:0, lang:"en", sound:true, paint:"#ff5252", driver:"🧑",
+  built:[], badges:[], zoom:1,
+  stats:{ jobs:0, totalCoins:0, gentleJobs:0, visited:{}, byType:{pizza:0,taxi:0,duck:0,post:0,icecream:0} },
+};}
+let S;
+try{ S=Object.assign(defaultSave(), JSON.parse(localStorage.getItem(SAVE_KEY)||"{}"));
+  S.stats=Object.assign(defaultSave().stats, S.stats||{}); S.stats.byType=Object.assign(defaultSave().stats.byType, S.stats.byType||{});
+}catch(e){ S=defaultSave(); }
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function t(k){ return (I18N[S.lang]||I18N.en)[k]||I18N.en[k]||k; }
+
+/* ================= SOUND ================= */
+let AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==="suspended")AC.resume(); return AC; }
+function beep(f,d,type,v,when){ if(!S.sound)return; const a=ac(); if(!a)return;
+  const o=a.createOscillator(), g=a.createGain(), t0=a.currentTime+(when||0);
+  o.type=type||"sine"; o.frequency.setValueAtTime(f,t0);
+  g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(v||0.07,t0+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+(d||0.12));
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0+(d||0.12)+0.05); }
+const sfx={
+  coin(){ beep(950,.09,"square",.045); beep(1420,.12,"square",.045,.06); },
+  boing(){ beep(220,.15,"sine",.09); beep(160,.2,"sine",.08,.05); },
+  pickup(){ [523,659,784].forEach((f,i)=>beep(f,.1,"triangle",.07,i*.06)); },
+  deliver(){ [523,659,784,1046,1318].forEach((f,i)=>beep(f,.15,"triangle",.08,i*.09)); },
+  quack(){ beep(300,.08,"square",.06); beep(260,.1,"square",.06,.1); },
+  horn(){ beep(392,.16,"square",.055); beep(330,.22,"square",.055,.02); },
+  build(){ [392,523,659,784].forEach((f,i)=>beep(f,.12,"triangle",.07,i*.07)); },
+  click(){ beep(600,.06,"sine",.05); },
+  boost(){ beep(500,.25,"sawtooth",.04); beep(900,.3,"sawtooth",.035,.08); },
+};
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+function toast(msg,ms){ const el=$("toast"); el.textContent=msg; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),ms||2600); }
+function dist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function refreshWallet(){ $("uiCoins").textContent=S.coins; $("uiStars").textContent=S.stars; $("uiBuilds").textContent=S.built.length; $("uiBadges").textContent=S.badges.length; $("btnSound").textContent=S.sound?"🔊":"🔇"; $("btnLang").textContent=S.lang==="en"?"ΕΛ":"EN"; }
+function applyI18n(){ document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent=t(el.dataset.i18n); }); }
+function checkBadges(){ BADGES.forEach(b=>{ if(!S.badges.includes(b.id)&&b.test(S)){ S.badges.push(b.id); save(); setTimeout(()=>{ toast("🏆 "+t("newBadge")+": "+b.emoji+" "+b.name[S.lang]+"!",3200); sfx.deliver(); },350); } }); refreshWallet(); }
+function confetti(){ const wrap=$("stageWrap"); const cols=["#ff5252","#ffd93b","#51d96b","#2979ff","#ff8ac2","#b388ff"];
+  for(let i=0;i<36;i++){ const b=document.createElement("div"); b.className="confetti-bit";
+    b.style.left=(Math.random()*96)+"%"; b.style.background=cols[i%cols.length];
+    b.style.transition=`top ${1.3+Math.random()*1.2}s ease-in, transform 2.2s`; b.style.transform=`rotate(${Math.random()*360}deg)`;
+    wrap.appendChild(b); requestAnimationFrame(()=>{ b.style.top="102%"; }); setTimeout(()=>b.remove(),3000); } }
+
+/* ================= CAR & NPCs ================= */
+const cv=$("stage"), ctx=cv.getContext("2d");
+const car={ x:1200, y:1300, angle:-Math.PI/2, speed:0, bumps:0, boostT:0, trail:[], wobble:0 };
+const keys={}, touch={left:false,right:false,gas:false,brake:false};
+let frame=0, cam={x:0,y:0};
+const PAINTS=["#ff5252","#ff9800","#ffd93b","#51d96b","#2979ff","#ff8ac2","#8e24aa","#ffffff"];
+const DRIVERS=["🧑","👧","👦","🐶","🐱","🦊","🐼","🤖"];
+const NPC_COLORS=["#4fc3f7","#a5d6a7","#ffe082"];
+const npcs=[
+  { path:[[320,320],[1200,320],[1200,900],[320,900]], seg:0, t:0, speed:0.055, color:NPC_COLORS[0], driver:"🐶" },
+  { path:[[2080,1480],[1200,1480],[1200,900],[2080,900]], seg:1, t:0.4, speed:0.045, color:NPC_COLORS[1], driver:"🐱" },
+  { path:[[320,1480],[2080,1480],[2080,320],[320,320]], seg:2, t:0.2, speed:0.035, color:NPC_COLORS[2], driver:"🦊" },
+];
+npcs.forEach(n=>{ const a=n.path[n.seg], b=n.path[(n.seg+1)%n.path.length]; n.x=a[0]; n.y=a[1]; n.angle=Math.atan2(b[1]-a[1], b[0]-a[0]); });
+function npcPos(n){
+  const a=n.path[n.seg], b=n.path[(n.seg+1)%n.path.length];
+  return { x:a[0]+(b[0]-a[0])*n.t, y:a[1]+(b[1]-a[1])*n.t };
+}
+function updateNPCs(dt){
+  npcs.forEach(n=>{
+    const a=n.path[n.seg], b=n.path[(n.seg+1)%n.path.length];
+    const len=Math.hypot(b[0]-a[0], b[1]-a[1]);
+    n.t += (n.speed*420*dt)/len;
+    if(n.t>=1){ n.t=0; n.seg=(n.seg+1)%n.path.length; }
+    const p=npcPos(n); n.x=p.x; n.y=p.y;
+    const na=n.path[n.seg], nb=n.path[(n.seg+1)%n.path.length];
+    n.angle=Math.atan2(nb[1]-na[1], nb[0]-na[0]);
+    // gentle interaction: if player is right in front, NPC waits
+    if(Math.hypot(car.x-n.x, car.y-n.y)<70){ n.t=Math.max(0, n.t-(n.speed*420*dt)/len); const p2=npcPos(n); n.x=p2.x; n.y=p2.y; }
+  });
+}
+function collideCircle(x,y,r){
+  // world bounds + sea
+  if(x<30||x>WORLD_W-30||y<30||y>SEA_Y-6) return true;
+  for(const b of BUILDINGS){ if(x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h) return true; }
+  for(const tr of TREES){ if(Math.hypot(x-tr.x,y-tr.y)<r+tr.r-4) return true; }
+  for(const bd of BUILDS){ if(S.built.includes(bd.id) && bd.id!=="bridge"){ if(x+r>bd.x&&x-r<bd.x+bd.w&&y+r>bd.y&&y-r<bd.y+bd.h) return true; } }
+  const park=LANDMARKS.find(l=>l.id==="petpark");
+  if(Math.hypot(x-park.pond[0], y-park.pond[1])<78) return true; // pond
+  return false;
+}
+function updateCar(dt){
+  const surf=surfaceAt(car.x,car.y);
+  const maxF = car.boostT>0 ? 430 : surf==="road" ? 300 : surf==="grass" ? 175 : 120;
+  const maxR = -110;
+  const gas = keys["ArrowUp"]||keys["KeyW"]||touch.gas;
+  const brake = keys["ArrowDown"]||keys["KeyS"]||touch.brake;
+  const left = keys["ArrowLeft"]||keys["KeyA"]||touch.left;
+  const right = keys["ArrowRight"]||keys["KeyD"]||touch.right;
+  if(gas) car.speed += 260*dt;
+  else if(brake) car.speed -= (car.speed>10 ? 380 : 200)*dt;
+  else car.speed -= car.speed*0.7*dt; // rolling friction
+  if(car.boostT>0) car.boostT-=dt;
+  car.speed=clamp(car.speed, maxR, maxF);
+  if(Math.abs(car.speed)<2 && !gas && !brake) car.speed=0;
+  const steer=(left?-1:0)+(right?1:0);
+  if(steer!==0 && car.speed!==0) car.angle += steer * 1.9 * dt * clamp(car.speed/120,-1,1.4);
+  const nx=car.x + Math.cos(car.angle)*car.speed*dt;
+  const ny=car.y + Math.sin(car.angle)*car.speed*dt;
+  if(!collideCircle(nx,ny,24)){ car.x=nx; car.y=ny; }
+  else if(!collideCircle(nx,car.y,24)){ car.x=nx; hitWall(); }
+  else if(!collideCircle(car.x,ny,24)){ car.y=ny; hitWall(); }
+  else hitWall(true);
+  // turbo pads
+  for(const p of PADS){ if(Math.hypot(car.x-p.x,car.y-p.y)<40 && car.boostT<=0){ car.boostT=1.1; sfx.boost(); } }
+  // coins
+  for(const c of coins){ if(!c.taken && Math.hypot(car.x-c.x,car.y-c.y)<38){ c.taken=true; S.coins+=1; S.stats.totalCoins+=1; sfx.coin(); refreshWallet(); save(); if(coins.every(x=>x.taken)) spawnCoins(); } }
+  // landmark visits
+  for(const l of LANDMARKS){ if(Math.hypot(car.x-l.door[0],car.y-l.door[1])<95 && !S.stats.visited[l.id]){ S.stats.visited[l.id]=true; save(); checkBadges(); } }
+  // trail for duck followers
+  car.trail.unshift({x:car.x,y:car.y});
+  if(car.trail.length>240) car.trail.pop();
+  if(car.wobble>0) car.wobble-=dt;
+}
+function hitWall(hard){
+  if(Math.abs(car.speed)>60){ car.bumps++; if(car.wobble<=0){ sfx.boing(); } car.wobble=0.5; }
+  car.speed = hard ? 0 : car.speed*0.4;
+}
+
+/* ================= DRAWING ================= */
+function drawCarShape(x,y,angle,color,driver,scale){
+  const s=scale||1, w=34*s, h=54*s;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(angle+Math.PI/2);
+  ctx.fillStyle="rgba(0,0,0,.25)"; rr(-w/2+3,-h/2+5,w,h,10); ctx.fill();
+  ctx.fillStyle="#1c2430";
+  [[-w/2-3,-h/3],[w/2-6,-h/3],[-w/2-3,h/6],[w/2-6,h/6]].forEach(p=>{ rr(p[0],p[1],9*s,h*0.22,3); ctx.fill(); });
+  ctx.fillStyle=color; rr(-w/2,-h/2,w,h,10); ctx.fill();
+  ctx.strokeStyle="#20304a"; ctx.lineWidth=2.5; rr(-w/2,-h/2,w,h,10); ctx.stroke();
+  ctx.fillStyle="#bfe9ff"; rr(-w*0.34,-h*0.1,w*0.68,h*0.3,7); ctx.fill(); ctx.strokeStyle="#20304a"; ctx.lineWidth=2; rr(-w*0.34,-h*0.1,w*0.68,h*0.3,7); ctx.stroke();
+  ctx.font=Math.round(20*s)+"px serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(driver,0,h*0.06);
+  ctx.fillStyle="#fff59d"; [-w*0.28,w*0.28].forEach(px=>{ ctx.beginPath(); ctx.arc(px,-h/2+6,3.6,0,7); ctx.fill(); });
+  ctx.restore();
+}
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function draw(){
+  const vw=960/S.zoom, vh=600/S.zoom;
+  cam.x=clamp(car.x-vw/2, 0, Math.max(0,WORLD_W-vw));
+  cam.y=clamp(car.y-vh/2, 0, Math.max(0,WORLD_H-vh));
+  ctx.setTransform(S.zoom,0,0,S.zoom,-cam.x*S.zoom,-cam.y*S.zoom);
+  // grass
+  ctx.fillStyle="#79c96e"; ctx.fillRect(cam.x,cam.y,vw,vh);
+  // sand + sea
+  ctx.fillStyle="#ffe3a3"; ctx.fillRect(cam.x,SAND_Y,vw,SEA_Y-SAND_Y+ (cam.y+vh-SEA_Y>0? cam.y+vh-SEA_Y:0));
+  ctx.fillStyle="#ffe3a3"; ctx.fillRect(cam.x,SAND_Y,vw,Math.min(cam.y+vh,SEA_Y)-SAND_Y>0?Math.min(cam.y+vh,SEA_Y)-SAND_Y:0);
+  ctx.fillStyle="#4fc3f7"; if(cam.y+vh>SEA_Y) ctx.fillRect(cam.x,SEA_Y,vw,cam.y+vh-SEA_Y);
+  ctx.font="26px serif"; ctx.textAlign="center";
+  if(cam.y+vh>SEA_Y+16) for(let x=Math.floor(cam.x/90)*90; x<cam.x+vw; x+=90) ctx.fillText("🌊", x+40, SEA_Y+42);
+  // roads
+  ctx.fillStyle="#5b6672";
+  V_ROADS.forEach(cx=>ctx.fillRect(cx-ROAD_W/2, Math.max(0,cam.y), ROAD_W, Math.min(cam.y+vh,SAND_Y)-Math.max(0,cam.y)));
+  H_ROADS.forEach(cy=>ctx.fillRect(Math.max(0,cam.x), cy-ROAD_W/2, vw, ROAD_W));
+  ctx.strokeStyle="#ffffffaa"; ctx.lineWidth=4; ctx.setLineDash([26,22]);
+  V_ROADS.forEach(cx=>{ ctx.beginPath(); ctx.moveTo(cx,Math.max(0,cam.y)); ctx.lineTo(cx,Math.min(cam.y+vh,SAND_Y)); ctx.stroke(); });
+  H_ROADS.forEach(cy=>{ ctx.beginPath(); ctx.moveTo(Math.max(0,cam.x),cy); ctx.lineTo(cam.x+vw,cy); ctx.stroke(); });
+  ctx.setLineDash([]);
+  // turbo pads
+  PADS.forEach(p=>{ if(onScreen(p.x,p.y,60)){ ctx.fillStyle="#b388ff"; ctx.beginPath(); ctx.arc(p.x,p.y,24,0,7); ctx.fill(); ctx.strokeStyle="#20304a"; ctx.lineWidth=3; ctx.stroke(); ctx.font="22px serif"; ctx.fillText("⚡",p.x,p.y+7); } });
+  // coins
+  coins.forEach(c=>{ if(!c.taken && onScreen(c.x,c.y,40)){ const bob=Math.sin(frame*0.12+c.x)*3; ctx.fillStyle="#ffd93b"; ctx.beginPath(); ctx.arc(c.x,c.y+bob,11,0,7); ctx.fill(); ctx.strokeStyle="#c49000"; ctx.lineWidth=2.5; ctx.stroke(); ctx.font="900 11px sans-serif"; ctx.fillStyle="#8a6100"; ctx.fillText("★",c.x,c.y+bob+1); } });
+  // pet park pond
+  const park=LANDMARKS.find(l=>l.id==="petpark");
+  ctx.fillStyle="#8fd0ff"; ctx.beginPath(); ctx.arc(park.pond[0],park.pond[1],80,0,7); ctx.fill();
+  ctx.font="30px serif"; ctx.fillText("🦆", park.pond[0]-30, park.pond[1]+8); ctx.fillText("🪿", park.pond[0]+34, park.pond[1]-16);
+  // build plots / built items
+  BUILDS.forEach(b=>{
+    if(!onScreen(b.x+b.w/2,b.y+b.h/2,220)) return;
+    if(S.built.includes(b.id)){
+      ctx.fillStyle="#ffffff88"; rr2(b.x,b.y,b.w,b.h,12); ctx.fill();
+      ctx.font=Math.round(Math.min(b.w,b.h)*0.62)+"px serif"; ctx.fillText(b.emoji, b.x+b.w/2, b.y+b.h/2+Math.min(b.w,b.h)*0.22);
+      if(b.id==="icecream"){ ctx.fillStyle="#20304a"; ctx.font="900 15px sans-serif"; ctx.fillText(b.name[S.lang], b.x+b.w/2, b.y+b.h-8); }
+    } else {
+      ctx.strokeStyle="#20304a"; ctx.lineWidth=3; ctx.setLineDash([10,8]); rr2(b.x,b.y,b.w,b.h,12); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font="30px serif"; ctx.fillText("🔨", b.x+b.w/2, b.y+b.h/2+4);
+      ctx.font="900 15px sans-serif"; ctx.fillStyle="#20304a"; ctx.fillText("🪙"+b.price, b.x+b.w/2, b.y+b.h/2+30);
+    }
+  });
+  // trees
+  TREES.forEach(tr=>{ if(onScreen(tr.x,tr.y,50)){ ctx.font="34px serif"; ctx.fillText(tr.emoji, tr.x, tr.y+10); } });
+  // buildings
+  BUILDINGS.forEach(b=>{
+    if(!onScreen(b.x+b.w/2,b.y+b.h/2,260)) return;
+    ctx.fillStyle="rgba(0,0,0,.18)"; rr2(b.x+5,b.y+7,b.w,b.h,10); ctx.fill();
+    ctx.fillStyle=b.color; rr2(b.x,b.y,b.w,b.h,10); ctx.fill(); ctx.strokeStyle="#20304a"; ctx.lineWidth=3; rr2(b.x,b.y,b.w,b.h,10); ctx.stroke();
+    ctx.font="36px serif"; ctx.fillText(b.emoji, b.x+b.w/2, b.y+42);
+    ctx.font="900 16px sans-serif"; ctx.fillStyle="#20304a"; ctx.fillText(b.name[S.lang], b.x+b.w/2, b.y+b.h-12);
+    // door marker dot
+    ctx.fillStyle="#ffd93b"; ctx.beginPath(); ctx.arc(b.door[0],b.door[1],7,0,7); ctx.fill(); ctx.strokeStyle="#20304a"; ctx.lineWidth=2; ctx.stroke();
+  });
+  // job markers + guide
+  drawJobLayer();
+  // npcs
+  npcs.forEach(n=>{ if(onScreen(n.x,n.y,80)) drawCarShape(n.x,n.y,n.angle,n.color,n.driver,0.92); });
+  // player
+  const wob=car.wobble>0?Math.sin(frame*1.4)*0.06:0;
+  drawCarShape(car.x,car.y,car.angle+wob,S.paint,S.driver,1.12);
+  // guide arrow (screen-space)
+  ctx.setTransform(1,0,0,1,0,0);
+  drawGuideArrow(vw,vh);
+}
+function rr2(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function onScreen(x,y,m){ const vw=960/S.zoom, vh=600/S.zoom; return x>cam.x-m&&x<cam.x+vw+m&&y>cam.y-m&&y<cam.y+vh+m; }
+function drawMinimap(){
+  const mc=$("minimap"), x=mc.getContext("2d"); const sx=168/WORLD_W, sy=126/WORLD_H;
+  x.clearRect(0,0,168,126);
+  x.fillStyle="#a5d6a7"; x.fillRect(0,0,168,126);
+  x.fillStyle="#5b6672";
+  V_ROADS.forEach(cx=>x.fillRect(cx*sx-5,0,10,1480*sy));
+  H_ROADS.forEach(cy=>x.fillRect(0,cy*sy-5,168,10));
+  x.fillStyle="#4fc3f7"; x.fillRect(0,SEA_Y*sy,168,126-SEA_Y*sy);
+  const tgt=currentTarget();
+  if(tgt){ const blink=Math.floor(frame/14)%2===0; x.fillStyle=blink?"#ff5252":"#ffd93b"; x.beginPath(); x.arc(tgt.x*sx,tgt.y*sy,6,0,7); x.fill(); x.strokeStyle="#20304a"; x.stroke(); }
+  x.fillStyle="#20304a"; x.beginPath(); x.arc(car.x*sx,car.y*sy,4.5,0,7); x.fill();
+  x.fillStyle="#fff"; x.beginPath(); x.arc(car.x*sx,car.y*sy,2.4,0,7); x.fill();
+}
+
+/* ================= JOBS ================= */
+let job=null; // active job
+let jobOffers=[];
+const JOB_TYPES={
+  pizza:{ emoji:"🍕", from:"pizza", name:{en:"Pizza Delivery", el:"Παράδοση Πίτσας"}, base:22 },
+  post:{ emoji:"📦", from:"post", name:{en:"Package Post", el:"Παράδοση Δέματος"}, base:24 },
+  taxi:{ emoji:"🚕", from:null, name:{en:"Taxi Ride", el:"Διαδρομή Ταξί"}, base:20 },
+  icecream:{ emoji:"🍦", from:"icecream", name:{en:"Ice Cream Rush", el:"Παράδοση Παγωτού"}, base:28, needsBuild:"icecream" },
+  duck:{ emoji:"🦆", from:"petpark", name:{en:"Duck Rescue", el:"Διάσωση Παπιών"}, base:34 },
+};
+function lm(id){ return LANDMARKS.find(l=>l.id===id) || BUILDS.find(b=>b.id===id); }
+function doorOf(place){ return place.door ? {x:place.door[0], y:place.door[1]} : {x:place.x+place.w/2, y:place.y+place.h+24}; }
+function randOf(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function makeOffer(type){
+  const def=JOB_TYPES[type];
+  let fromPlace, toPlace;
+  if(type==="taxi"){ fromPlace=randOf(LANDMARKS); do{ toPlace=randOf(LANDMARKS); }while(toPlace===fromPlace); }
+  else if(type==="duck"){ fromPlace=lm("petpark"); toPlace=lm("petpark"); }
+  else { fromPlace = type==="icecream" ? BUILDS.find(b=>b.id==="icecream") : lm(def.from); toPlace=randOf(HOUSES); }
+  const d1=dist(car, doorOf(fromPlace)), d2=dist(doorOf(fromPlace), doorOf(toPlace));
+  const total = type==="duck" ? 900 : d1+d2;
+  const pay=Math.round(def.base + total/38 + Math.random()*6);
+  const happyTime=clamp(total/95, 45, 150); // generous
+  return { type, fromId: fromPlace.id||fromPlace, fromPlace, toPlace, pay, happyTime,
+    passenger: type==="taxi" ? randOf(["🧑","👧","👦","👵","👴","🦸","🧕","👱"]) : null,
+    big: type==="post" && Math.random()<0.3 };
+}
+function refreshOffers(){
+  jobOffers=[];
+  const types=Object.keys(JOB_TYPES).filter(ty=>{ const nb=JOB_TYPES[ty].needsBuild; return !nb || S.built.includes(nb); });
+  const shuffled=[...types].sort(()=>Math.random()-0.5);
+  for(let i=0;i<Math.min(3,shuffled.length);i++) jobOffers.push(makeOffer(shuffled[i]));
+  renderJobs();
+}
+function startJob(offer){
+  job={ ...offer, phase: offer.type==="duck" ? "find" : "pickup", happy:1, bumpsAtStart:car.bumps, ducks:[], ducksHome:0, time:0 };
+  if(offer.type==="duck"){
+    let seedTries=0;
+    while(job.ducks.length<3 && seedTries<400){
+      seedTries++;
+      const x=80+Math.random()*(WORLD_W-160), y=80+Math.random()*1450;
+      if(surfaceAt(x,y)==="road" || surfaceAt(x,y)==="sea") continue;
+      if(Math.hypot(x-car.x,y-car.y)<260) continue;
+      if(collideCircle(x,y,10)) continue;
+      job.ducks.push({x,y,found:false});
+    }
+  }
+  sfx.pickup(); renderJobs(); updateJobHUD();
+  toast(JOB_TYPES[job.type].emoji+" "+JOB_TYPES[job.type].name[S.lang]+"!", 2000);
+}
+function cancelJob(){ job=null; renderJobs(); updateJobHUD(); }
+function currentTarget(){
+  if(!job) return null;
+  if(job.phase==="pickup") return doorOf(job.fromPlace);
+  if(job.phase==="deliver") return doorOf(job.toPlace);
+  if(job.phase==="find"){ const d=job.ducks.find(d=>!d.found); return d?{x:d.x,y:d.y}:doorOf(job.fromPlace); }
+  if(job.phase==="home") return doorOf(job.fromPlace);
+  return null;
+}
+function completeJob(){
+  const happyBonus = job.happy>0.5 ? 8 : job.happy>0.2 ? 4 : 0;
+  const petBonus = job.type==="duck" && S.built.includes("petplay") ? job.pay : 0;
+  const total = job.pay + happyBonus + petBonus;
+  S.coins+=total; S.stats.totalCoins+=total; S.stars+=1;
+  S.stats.jobs++; S.stats.byType[job.type]=(S.stats.byType[job.type]||0)+1;
+  if(car.bumps===job.bumpsAtStart) S.stats.gentleJobs++;
+  save();
+  toast("🎉 "+t("thanks")+" +"+total+" 🪙 +1 ⭐", 3200);
+  sfx.deliver(); confetti();
+  job=null; refreshOffers(); updateJobHUD(); checkBadges(); refreshWallet();
+}
+function updateJob(dt){
+  if(!job) return;
+  job.time+=dt;
+  job.happy=Math.max(0, 1 - job.time/job.happyTime);
+  if(job.type==="duck" && job.phase==="find"){
+    job.ducks.forEach(d=>{
+      if(!d.found && Math.hypot(car.x-d.x,car.y-d.y)<50){ d.found=true; sfx.quack(); toast("🦆 +1!"); }
+    });
+    if(job.ducks.every(d=>d.found)) job.phase="home";
+  }
+  const tgt=currentTarget(); // computed after any phase change above, so "home" targets the pond, not the last duck
+  if(tgt && Math.hypot(car.x-tgt.x, car.y-tgt.y)<62 && Math.abs(car.speed)<160){
+    if(job.phase==="pickup"){ job.phase="deliver"; job.time=0; job.happy=1; sfx.pickup(); toast(JOB_TYPES[job.type].emoji+" ✔ "+t("goDeliver")+"!"); renderJobs(); }
+    else if(job.phase==="deliver"){ completeJob(); return; }
+    else if(job.phase==="home"){ completeJob(); return; }
+  }
+  // duck followers handled in draw
+  updateJobHUD();
+}
+function updateJobHUD(){
+  const banner=$("jobBanner");
+  if(!job){
+    $("hudJob").textContent="🆓 "+t("freeDrive");
+    $("hudHappy").style.display="none"; banner.style.display="none"; return;
+  }
+  const def=JOB_TYPES[job.type];
+  const phaseKey = job.phase==="pickup" ? "goPickup" : job.phase==="deliver" ? "goDeliver" : job.phase==="find" ? "goFind" : "goHome";
+  const dest = job.phase==="pickup" ? job.fromPlace : job.phase==="find" ? null : job.toPlace;
+  $("hudJob").textContent=def.emoji+" "+def.name[S.lang];
+  $("hudHappy").style.display="";
+  $("happyBar").style.width=Math.round(job.happy*100)+"%";
+  $("happyBar").style.background = job.happy>0.45 ? "linear-gradient(90deg,#51d96b,#a6f28a)" : job.happy>0.2 ? "linear-gradient(90deg,#ffb74d,#ffd93b)" : "linear-gradient(90deg,#ff8a65,#ffb74d)";
+  banner.style.display="block";
+  banner.textContent = def.emoji+" "+t(phaseKey)+(dest? " → "+(dest.name?dest.name[S.lang]:"") : job.phase==="find" ? " ("+job.ducks.filter(d=>d.found).length+"/3)" : " → "+job.fromPlace.name[S.lang])+" · 🪙"+job.pay;
+}
+function drawJobLayer(){
+  if(!job) return;
+  const tgt=currentTarget(); if(!tgt) return;
+  // pulsing ring on target
+  const r=44+Math.sin(frame*0.18)*8;
+  ctx.strokeStyle="#ff5252"; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(tgt.x,tgt.y,r,0,7); ctx.stroke();
+  ctx.fillStyle="#ffd93b"; ctx.beginPath(); ctx.arc(tgt.x,tgt.y,10,0,7); ctx.fill(); ctx.strokeStyle="#20304a"; ctx.lineWidth=2.5; ctx.stroke();
+  if(job.phase==="pickup"){
+    ctx.font="40px serif"; ctx.textAlign="center";
+    ctx.fillText(JOB_TYPES[job.type].emoji, tgt.x, tgt.y-58);
+    if(job.passenger) ctx.fillText(job.passenger, tgt.x+34, tgt.y-58);
+  }
+  if(job.type==="duck"){
+    job.ducks.forEach((d,i)=>{
+      ctx.font="30px serif"; ctx.textAlign="center";
+      if(!d.found){ if(onScreen(d.x,d.y,60)) ctx.fillText("🦆", d.x, d.y+10+Math.sin(frame*0.2+i)*3); }
+      else {
+        const trailPt=car.trail[Math.min(car.trail.length-1, 26+i*22)] || car;
+        ctx.fillText("🦆", trailPt.x, trailPt.y+10);
+      }
+    });
+  }
+  if(job.phase==="deliver" && job.type==="taxi" && job.passenger){
+    ctx.font="26px serif"; ctx.textAlign="center"; ctx.fillText(job.passenger, car.x+26, car.y-24);
+  }
+}
+function drawGuideArrow(vw,vh){
+  const tgt=currentTarget(); if(!tgt) return;
+  const cxp=(car.x-cam.x)*S.zoom, cyp=(car.y-cam.y)*S.zoom;
+  const txp=(tgt.x-cam.x)*S.zoom, typ=(tgt.y-cam.y)*S.zoom;
+  if(txp>0&&txp<960&&typ>0&&typ<600) return; // on screen already
+  const ang=Math.atan2(typ-cyp, txp-cxp);
+  const ex=clamp(cxp+Math.cos(ang)*9999, 44, 916), ey=clamp(cyp+Math.sin(ang)*9999, 44, 556);
+  // clamp properly to edges along the ray
+  let tEdge=1e9;
+  if(Math.cos(ang)>0) tEdge=Math.min(tEdge,(916-cxp)/Math.cos(ang)); if(Math.cos(ang)<0) tEdge=Math.min(tEdge,(44-cxp)/Math.cos(ang));
+  if(Math.sin(ang)>0) tEdge=Math.min(tEdge,(556-cyp)/Math.sin(ang)); if(Math.sin(ang)<0) tEdge=Math.min(tEdge,(44-cyp)/Math.sin(ang));
+  const px=cxp+Math.cos(ang)*tEdge, py=cyp+Math.sin(ang)*tEdge;
+  ctx.save(); ctx.translate(px,py); ctx.rotate(ang);
+  ctx.fillStyle="#ff5252"; ctx.strokeStyle="#20304a"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(-14,-16); ctx.lineTo(-6,0); ctx.lineTo(-14,16); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.font="900 14px sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#20304a";
+  const d=Math.round(Math.hypot(tgt.x-car.x,tgt.y-car.y)/10);
+  ctx.fillText(d+"m", px, py+34);
+}
+
+/* ================= PANELS ================= */
+function showPane(name){
+  ["Jobs","Build","Badges","Car"].forEach(p=>{
+    $("pane"+p).style.display = p===name?"":"none";
+    $("tab"+p).classList.toggle("on", p===name);
+  });
+  if(name==="Jobs") renderJobs(); if(name==="Build") renderBuild(); if(name==="Badges") renderBadges(); if(name==="Car") renderCarPane();
+}
+function renderJobs(){
+  const el=$("paneJobs"); let html="";
+  if(job){
+    const def=JOB_TYPES[job.type];
+    html+=`<div class="job-card active"><div style="font-weight:900;font-size:18px;">${def.emoji} ${def.name[S.lang]}</div>
+      <div class="tiny">${t("active")} · 🪙 ${job.pay}</div>
+      <button class="small white" onclick="cancelJob()">${t("cancel")}</button></div>`;
+  } else {
+    html+=`<p class="tiny">${t("noJob")}</p>`;
+    jobOffers.forEach((o,i)=>{
+      const def=JOB_TYPES[o.type];
+      const fromName=o.fromPlace.name?o.fromPlace.name[S.lang]:"";
+      const toName=o.type==="duck"?"🦆🦆🦆":(o.toPlace.name?o.toPlace.name[S.lang]:"");
+      html+=`<div class="job-card" onclick="acceptOffer(${i})"><div style="font-weight:900;font-size:17px;">${def.emoji} ${def.name[S.lang]}</div>
+        <div class="tiny">${fromName} → ${toName}${o.big?" · 📦 BIG!":""}${o.passenger?" · "+o.passenger:""}</div>
+        <div style="font-weight:900;">${t("pay")}: 🪙 ${o.pay} · ${t("accept")}</div></div>`;
+    });
+    html+=`<button class="small blue" onclick="refreshOffers()">🔄 ${S.lang==="el"?"Νέες δουλειές":"New jobs"}</button>`;
+  }
+  el.innerHTML=html;
+}
+function acceptOffer(i){ if(job) return; startJob(jobOffers[i]); }
+function renderBuild(){
+  const el=$("paneBuild"); let html="";
+  BUILDS.forEach(b=>{
+    const owned=S.built.includes(b.id);
+    html+=`<div class="build-card"><span class="emoji">${b.emoji}</span>
+      <div style="flex:1;"><div style="font-weight:900;">${b.name[S.lang]}</div>
+      <div class="tiny">${owned?t("builtAlready"):"🪙 "+b.price}</div></div>
+      ${owned?"":`<button class="small green" onclick="buyBuild('${b.id}')">🔨</button>`}</div>`;
+  });
+  html+=`<p class="tiny">🏗️ ${S.built.length}/8 · ${S.lang==="el"?"Ό,τι χτίζεις φαίνεται στην πόλη!":"Everything you build appears in town!"}</p>`;
+  el.innerHTML=html;
+}
+function buyBuild(id){
+  const b=BUILDS.find(x=>x.id===id); if(!b||S.built.includes(id)) return;
+  if(S.coins<b.price){ toast(t("notEnough")); sfx.boing(); return; }
+  S.coins-=b.price; S.built.push(id); save(); sfx.build(); confetti(); toast(t("bought")+" "+b.emoji+" "+b.name[S.lang]);
+  refreshWallet(); renderBuild(); checkBadges();
+  if(id==="icecream") refreshOffers();
+}
+function renderBadges(){
+  const el=$("paneBadges");
+  el.innerHTML=BADGES.map(b=>`<div class="badge-row ${S.badges.includes(b.id)?"earned":""}"><span style="font-size:28px;">${b.emoji}</span><div style="font-weight:900;">${b.name[S.lang]}</div>${S.badges.includes(b.id)?"<span>✅</span>":""}</div>`).join("");
+}
+function renderCarPane(){
+  const sw=$("carSwatches"); sw.innerHTML="";
+  PAINTS.forEach(c=>{ const d=document.createElement("div"); d.className="swatch"+(S.paint===c?" sel":""); d.style.background=c;
+    d.onclick=()=>{ S.paint=c; save(); sfx.click(); renderCarPane(); }; sw.appendChild(d); });
+  const dp=$("driverPick"); dp.innerHTML="";
+  DRIVERS.forEach(dr=>{ const s=document.createElement("span"); s.textContent=dr; if(S.driver===dr)s.className="sel";
+    s.onclick=()=>{ S.driver=dr; save(); sfx.click(); renderCarPane(); }; dp.appendChild(s); });
+}
+
+/* ================= INPUT & LOOP ================= */
+window.addEventListener("keydown", e=>{
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space"].includes(e.code)) e.preventDefault();
+  keys[e.code]=true;
+  if(e.code==="KeyH") sfx.horn();
+  if(e.code==="Equal"||e.code==="NumpadAdd"){ S.zoom=clamp(S.zoom+0.15,0.6,1.4); save(); }
+  if(e.code==="Minus"||e.code==="NumpadSubtract"){ S.zoom=clamp(S.zoom-0.15,0.6,1.4); save(); }
+});
+window.addEventListener("keyup", e=>{ keys[e.code]=false; });
+function bindHold(id,prop){ const el=$(id);
+  el.addEventListener("pointerdown",e=>{e.preventDefault(); touch[prop]=true;});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault(); touch[prop]=false;}));
+}
+bindHold("tcLeft","left"); bindHold("tcRight","right"); bindHold("tcGas","gas"); bindHold("tcBrake","brake");
+$("tcHorn").onclick=()=>sfx.horn();
+$("tabJobs").onclick=()=>{ sfx.click(); showPane("Jobs"); };
+$("tabBuild").onclick=()=>{ sfx.click(); showPane("Build"); };
+$("tabBadges").onclick=()=>{ sfx.click(); showPane("Badges"); };
+$("tabCar").onclick=()=>{ sfx.click(); showPane("Car"); };
+$("btnSound").onclick=()=>{ S.sound=!S.sound; save(); refreshWallet(); if(S.sound)sfx.click(); };
+$("btnLang").onclick=()=>{ S.lang=S.lang==="en"?"el":"en"; save(); applyI18n(); refreshWallet(); renderJobs(); renderBuild(); updateJobHUD(); };
+let lastTs=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,(ts-lastTs)/1000||0.016); lastTs=ts; frame++;
+  updateCar(dt); updateNPCs(dt); updateJob(dt);
+  draw(); drawMinimap();
+}
+refreshOffers(); applyI18n(); refreshWallet(); updateJobHUD(); checkBadges();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,3 +1,15 @@
+# 🎮 Muse Playground — Kid-Safe Browser Games
+
+Two free, kid-safe browser games for ages ~6–9. No installs, no ads, no chat,
+no accounts — each game is a single self-contained `index.html` that works offline.
+
+| Game | What it is | Play |
+|---|---|---|
+| 🏎️ **Blocky Turbo Racers** | Lane racing: solo + 2-player versus, 4 worlds, garage, badges, daily missions | open `index.html` (this folder) |
+| 🏙️ **Turbo Town** | Free-roam driving town: helping jobs, duck rescues, build-your-own-town tycoon | open [`turbo-town/index.html`](turbo-town/) |
+
+---
+
 # 🏎️ Blocky Turbo Racers
 
 A free, kid-safe browser racing game for ages ~6–9, inspired by Roblox-style
